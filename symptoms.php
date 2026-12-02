@@ -138,7 +138,7 @@ $symptoms = $stmt->fetchAll();
     <a href="dashboard.php" class="logo">HERFLOW</a>
     <nav class="navbar" aria-label="Urambazaji mkuu">
         <a href="dashboard.php">Dashibodi</a><a href="calendar.php">Kalenda</a>
-        <a href="insights.php">Uchambuzi</a><?= logoutForm('logout.php'); ?>
+        <a href="insights.php">Uchambuzi</a><a href="herflow_ai.php" class="nav-ai-link">HERFLOW AI</a><?= logoutForm('logout.php'); ?>
     </nav>
 </div></header>
 <main class="container">

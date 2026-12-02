@@ -19,19 +19,18 @@ Set these variables in the web server's environment; do not put credentials in P
 - `HERFLOW_DB_PASSWORD` (required)
 - `HERFLOW_RATE_LIMIT_KEY` (recommended; generate a random secret of at least 32 bytes)
 - `HERFLOW_PYTHON_COMMAND` (optional; defaults to `python`)
+- `HERFLOW_AI_URL` (optional; defaults to `http://127.0.0.1:5000`)
+- `HERFLOW_AI_BRIDGE_SECRET` (required for the integrated HERFLOW AI page; use the same random secret in both projects)
 
-In PowerShell, environment variables can be set for a local development process with:
+For local development, PHP reads optional HERFLOW AI settings from
+`../.herflow-main.env` relative to the PHP project root, outside the served
+document root. Operating-system environment variables take precedence. The AI
+project reads its settings from its own `.env` file. Keep both files out of
+version control.
 
-```powershell
-$env:HERFLOW_DB_HOST = "localhost"
-$env:HERFLOW_DB_NAME = "herflow_db"
-$env:HERFLOW_DB_USER = "your_database_user"
-$env:HERFLOW_DB_PASSWORD = "your_database_password"
-$env:HERFLOW_RATE_LIMIT_KEY = "a-long-random-secret"
-$env:HERFLOW_PYTHON_COMMAND = "python"
-```
-
-Set real secrets using the hosting platform's secret/environment-variable manager. Do not copy example values into a committed file. HTTPS is required in production so session cookies receive the `Secure` attribute.
+Set real secrets through the operating system or hosting platform's secret
+manager. Do not put credentials in PHP source or committed files. HTTPS is
+required in production for session cookies and for non-loopback AI services.
 
 ## Database migration
 
@@ -43,15 +42,46 @@ The workspace database browser allowed schema inspection but did not persist DDL
 
 ## Run locally
 
-After setting the environment variables and applying the migration:
+The following command is for the current recovery worktree, where the normal
+root `index.php` is unavailable. It uses the ignored, development-only router
+and recovered page:
 
 ```powershell
-php -S 127.0.0.1:8000 -t .
+php -S localhost:8000 -t . dev_router.php
 ```
 
-Open `http://127.0.0.1:8000`. Do not use PHP's development server in production.
+Open `http://localhost:8000`. The router and recovered page are local-only and
+are not a production or clean-checkout replacement for `index.php`. Do not use
+PHP's built-in server in production.
 
-The Python component is started locally by PHP for each prediction request. It exposes no network port and requires no third-party packages. Set `HERFLOW_PYTHON_COMMAND` if the Python executable is not named `python` on the server.
+The cycle estimator in `prediction_engine.py` is started by PHP as a local
+subprocess for prediction requests; it does not run as a network service and
+needs no third-party packages. Set `HERFLOW_PYTHON_COMMAND` if Python is not
+available as `python`.
+
+### HERFLOW AI integration
+
+The authenticated `herflow_ai.php` page embeds the separate HERFLOW AI Flask
+service. Start it in a second terminal from the HERFLOW AI project root, using
+the same `HERFLOW_AI_BRIDGE_SECRET` configured for PHP and the exact browser
+origin used to open HERFLOW:
+
+```powershell
+$env:HERFLOW_AI_HOST = "127.0.0.1"
+$env:HERFLOW_MAIN_ORIGIN = "http://localhost:8000"
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
+.\venv\Scripts\python.exe app.py
+```
+
+Set the bridge secret through the environment or a secret manager in both
+services; do not put its value in this command or in `.env` files that could be
+committed. For development, `HERFLOW_AI_URL` may use `localhost`, `127.0.0.1`,
+or `[::1]` over HTTP. Non-loopback AI URLs must use HTTPS. Use one canonical
+browser hostname (`localhost` or `127.0.0.1`) for `HERFLOW_MAIN_ORIGIN`, and
+keep its scheme and port aligned with the URL in the browser. The bridge issues
+short-lived tokens only to authenticated PHP sessions. Embedded chat history
+is kept in memory rather than shared browser storage. The standalone Flask root
+page remains independently available.
 
 ## Testing
 
@@ -65,15 +95,9 @@ php tests\php_security_test.php
 php tests\php_validation_test.php
 php tests\php_logout_test.php
 php tests\php_admin_auth_test.php
+php tests\php_ai_auth_test.php
+php tests\php_env_loading_test.php
 ```
-
-For database integration tests, configure the database variables and run:
-
-```powershell
-php tests\database_integration.php
-```
-
-The database test inserts uniquely named synthetic users and records inside a transaction, then rolls the transaction back. It does not read or alter existing user records.
 
 ## Current limitations
 

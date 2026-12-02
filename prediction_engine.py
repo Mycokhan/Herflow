@@ -32,7 +32,8 @@ def estimate_cycle(payload):
 
     today = parse_date(payload.get("today"), "today")
     starts = []
-    durations = []
+    duration_by_start = {}
+    seen_start_dates = set()
     warnings = []
 
     for record in raw_periods:
@@ -42,40 +43,48 @@ def estimate_cycle(payload):
         start = parse_date(record.get("start_date"), "start_date")
         if start > today:
             raise ValueError("start_date cannot be in the future.")
+
+        if start in seen_start_dates:
+            duration_by_start.pop(start, None)
+            warnings.append("duplicate_start_dates")
+            continue
+        seen_start_dates.add(start)
+
         end_value = record.get("end_date")
         if end_value not in (None, ""):
             end = parse_date(end_value, "end_date")
             if end < start:
                 raise ValueError("end_date cannot be before start_date.")
             if end <= today:
-                durations.append((end - start).days + 1)
+                duration_by_start[start] = (end - start).days + 1
         starts.append(start)
 
     starts.sort()
-    unique_starts = []
-    for start in starts:
-        if unique_starts and start == unique_starts[-1]:
-            warnings.append("duplicate_start_dates")
-            continue
-        unique_starts.append(start)
+    unique_starts = starts
+    durations = list(duration_by_start.values())[-RECENT_INTERVAL_LIMIT:]
 
     intervals = [
         (unique_starts[index] - unique_starts[index - 1]).days
         for index in range(1, len(unique_starts))
     ]
     recent_intervals = intervals[-RECENT_INTERVAL_LIMIT:]
+    interval_start_dates = [
+        start.isoformat() for start in unique_starts[:-1]
+    ][-RECENT_INTERVAL_LIMIT:]
+    data_sufficient = len(recent_intervals) >= MIN_CYCLE_INTERVALS
 
     result = {
-        "data_sufficient": len(recent_intervals) >= MIN_CYCLE_INTERVALS,
+        "data_sufficient": data_sufficient,
         "cycle_day": (today - unique_starts[-1]).days + 1
         if unique_starts and today >= unique_starts[-1]
         else None,
         "cycle_lengths": recent_intervals,
+        "cycle_length_start_dates": interval_start_dates,
         "average_cycle_length": round(statistics.mean(recent_intervals), 1)
-        if recent_intervals
+        if data_sufficient
         else None,
         "median_cycle_length": round(statistics.median(recent_intervals), 1)
-        if recent_intervals
+        if data_sufficient
         else None,
         "cycle_variation_days": max(recent_intervals) - min(recent_intervals)
         if len(recent_intervals) > 1
@@ -100,14 +109,14 @@ def estimate_cycle(payload):
     if not result["data_sufficient"]:
         return result
 
-    cycle_length = int(round(statistics.median(recent_intervals)))
+    cycle_length = int(statistics.median(recent_intervals) + 0.5)
     next_start = unique_starts[-1] + timedelta(days=cycle_length)
     result["next_period_start"] = next_start.isoformat()
     if next_start < today:
         result["warnings"].append("predicted_period_date_passed")
 
     if durations:
-        period_length = int(round(statistics.median(durations)))
+        period_length = int(statistics.median(durations) + 0.5)
         result["next_period_end"] = (
             next_start + timedelta(days=max(period_length - 1, 0))
         ).isoformat()

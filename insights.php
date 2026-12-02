@@ -104,7 +104,7 @@ if ($lengths) {
         $minimum -= 2;
         $maximum += 2;
     }
-    $labelPeriods = array_slice($periods, -count($lengths));
+    $cycleLengthStartDates = $estimate['cycle_length_start_dates'];
     foreach ($lengths as $index => $length) {
         $x = $plotLeft + (count($lengths) === 1
             ? $plotWidth / 2
@@ -114,7 +114,7 @@ if ($lengths) {
             'x' => round($x, 1),
             'y' => round($y, 1),
             'length' => $length,
-            'date' => $labelPeriods[$index]['start_date'] ?? ''
+            'date' => $cycleLengthStartDates[$index]
         ];
         $chartPoints[] = round($x, 1) . ',' . round($y, 1);
     }
@@ -138,7 +138,7 @@ $regularityLabels = [
     <a href="dashboard.php" class="logo">HERFLOW</a>
     <nav class="navbar" aria-label="Urambazaji mkuu">
         <a href="dashboard.php">Dashibodi</a><a href="calendar.php">Kalenda</a>
-        <a href="symptoms.php">Dalili</a><?= logoutForm('logout.php'); ?>
+        <a href="symptoms.php">Dalili</a><a href="herflow_ai.php" class="nav-ai-link">HERFLOW AI</a><?= logoutForm('logout.php'); ?>
     </nav>
 </div></header>
 <main class="container">
@@ -150,8 +150,12 @@ $regularityLabels = [
     <section class="dashboard-grid">
         <article class="dashboard-card">
             <h2>Urefu wa Mzunguko</h2>
-            <p class="value"><?= $estimate['median_cycle_length'] !== null ? clean($estimate['median_cycle_length']) . ' siku' : 'Data haitoshi'; ?></p>
-            <p>Median ya vipindi <?= count($lengths); ?> vya karibuni.</p>
+            <p class="value"><?= $estimate['data_sufficient'] ? clean($estimate['median_cycle_length']) . ' siku' : 'Data haitoshi'; ?></p>
+            <p><?= $estimate['data_sufficient']
+                ? 'Median ya vipindi ' . count($lengths) . ' vya karibuni.'
+                : (count($lengths) === 1
+                    ? 'Intervali moja ya siku ' . clean($lengths[0]) . ' imerekodiwa; haitoshi kuwakilisha urefu wa kawaida.'
+                    : 'Rekodi tarehe zaidi za kuanza ili kutathmini urefu wa kawaida wa mzunguko.'); ?></p>
         </article>
         <article class="dashboard-card">
             <h2>Mabadiliko ya Vipindi</h2>
@@ -195,14 +199,21 @@ $regularityLabels = [
                         <circle cx="<?= clean($row['x']); ?>" cy="<?= clean($row['y']); ?>" r="6" fill="#8E3B68">
                             <title><?= clean($row['date'] . ': ' . $row['length'] . ' siku'); ?></title>
                         </circle>
+                        <text x="<?= clean($row['x']); ?>" y="<?= clean($row['y'] - 10); ?>" text-anchor="middle" fill="#806D7D" font-size="11"><?= clean($row['length']); ?></text>
                         <text x="<?= clean($row['x']); ?>" y="222" text-anchor="middle" fill="#806D7D" font-size="12"><?= clean(substr($row['date'], 5)); ?></text>
                     <?php endforeach; ?>
-                    <text x="8" y="34" fill="#806D7D" font-size="12"><?= clean(max($lengths)); ?></text>
-                    <text x="8" y="199" fill="#806D7D" font-size="12"><?= clean(min($lengths)); ?></text>
+                    <text x="8" y="34" fill="#806D7D" font-size="12"><?= clean($maximum); ?></text>
+                    <text x="8" y="199" fill="#806D7D" font-size="12"><?= clean($minimum); ?></text>
                     <text x="10" y="14" fill="#806D7D" font-size="12">Siku</text>
                 </svg>
             </div>
             <p>Chati inaonyesha siku kati ya mwanzo wa hedhi zilizorekodiwa. Thamani hutegemea usahihi wa rekodi.</p>
+            <?php if (!$estimate['data_sufficient'] && count($lengths) === 1): ?>
+                <div class="alert alert-info" role="status">
+                    <strong>Data haitoshi kuamua urefu wa kawaida wa mzunguko.</strong>
+                    <p>Una interval moja tu ya mzunguko iliyorekodiwa. Rekodi mizunguko zaidi ili HERFLOW iweze kuchambua mwenendo wako.</p>
+                </div>
+            <?php endif; ?>
         <?php else: ?>
             <p>Rekodi angalau tarehe tatu za kuanza hedhi ili kulinganisha vipindi viwili.</p>
         <?php endif; ?>

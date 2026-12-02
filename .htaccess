@@ -6,13 +6,13 @@ Options -Indexes
 </IfModule>
 
 <IfModule mod_authz_core.c>
-    <FilesMatch "^(config\.php|functions\.php|cycle_engine\.php|prediction_engine\.py|requirements\.txt|README\.md|.*\.sql)$">
+    <FilesMatch "^(?:\.env(?:\..*)?|config\.php|functions\.php|cycle_engine\.php|prediction_engine\.py|requirements\.txt|README\.md|DEMO_ACCOUNTS\.md|seed_demo_data\.php|user8_demo_repair\.php|.*\.sql)$">
         Require all denied
     </FilesMatch>
 </IfModule>
 
 <IfModule mod_access_compat.c>
-    <FilesMatch "^(config\.php|functions\.php|cycle_engine\.php|prediction_engine\.py|requirements\.txt|README\.md|.*\.sql)$">
+    <FilesMatch "^(?:\.env(?:\..*)?|config\.php|functions\.php|cycle_engine\.php|prediction_engine\.py|requirements\.txt|README\.md|DEMO_ACCOUNTS\.md|seed_demo_data\.php|user8_demo_repair\.php|.*\.sql)$">
         Order allow,deny
         Deny from all
     </FilesMatch>

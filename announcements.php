@@ -24,6 +24,7 @@ $announcements = $stmt->fetchAll();
     <a href="dashboard.php" class="logo">HERFLOW</a>
     <nav class="navbar" aria-label="Urambazaji mkuu">
         <a href="dashboard.php">Dashibodi</a><a href="health_center.php">Elimu ya afya</a>
+        <a href="herflow_ai.php" class="nav-ai-link">HERFLOW AI</a>
         <?= logoutForm('logout.php'); ?>
     </nav>
 </div></header>

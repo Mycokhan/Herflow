@@ -28,7 +28,6 @@ function herflowPhpCycleEstimate(array $periods, string $today): array
     $durations = [];
     $warnings = [];
     $seenStartDates = [];
-    $duplicateStartDates = [];
     $durationByStart = [];
 
     foreach ($periods as $period) {
@@ -43,7 +42,6 @@ function herflowPhpCycleEstimate(array $periods, string $today): array
 
         $startKey = $start->format('Y-m-d');
         if (isset($seenStartDates[$startKey])) {
-            $duplicateStartDates[$startKey] = true;
             unset($durationByStart[$startKey]);
             $warnings[] = 'duplicate_start_dates';
             continue;
@@ -73,21 +71,28 @@ function herflowPhpCycleEstimate(array $periods, string $today): array
     }
 
     $intervals = [];
+    $intervalStartDates = [];
     for ($index = 1; $index < count($uniqueStarts); $index++) {
         $intervals[] = (int) $uniqueStarts[$index - 1]->diff($uniqueStarts[$index])->days;
+        $intervalStartDates[] = $uniqueStarts[$index - 1]->format('Y-m-d');
     }
     $intervals = array_slice($intervals, -6);
+    $intervalStartDates = array_slice($intervalStartDates, -6);
     $durations = array_slice($durations, -6);
     $variation = count($intervals) > 1 ? max($intervals) - min($intervals) : null;
+    $dataSufficient = count($intervals) >= 2;
 
     $result = [
-        'data_sufficient' => count($intervals) >= 2,
+        'data_sufficient' => $dataSufficient,
         'cycle_day' => $uniqueStarts && $todayDate >= $uniqueStarts[count($uniqueStarts) - 1]
             ? (int) $uniqueStarts[count($uniqueStarts) - 1]->diff($todayDate)->days + 1
             : null,
         'cycle_lengths' => $intervals,
-        'average_cycle_length' => $intervals ? round(array_sum($intervals) / count($intervals), 1) : null,
-        'median_cycle_length' => herflowMedian($intervals),
+        'cycle_length_start_dates' => $intervalStartDates,
+        'average_cycle_length' => $dataSufficient
+            ? round(array_sum($intervals) / count($intervals), 1)
+            : null,
+        'median_cycle_length' => $dataSufficient ? herflowMedian($intervals) : null,
         'cycle_variation_days' => $variation,
         'average_period_length' => $durations ? round(array_sum($durations) / count($durations), 1) : null,
         'median_period_length' => herflowMedian($durations),

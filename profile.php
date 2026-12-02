@@ -162,6 +162,7 @@ $settings = $stmt->fetch() ?: ['reminder_enabled' => 0, 'reminder_days_before' =
             <a href="dashboard.php">Dashibodi</a>
             <a href="profile.php" aria-current="page">Wasifu na faragha</a>
             <a href="notifications.php">Arifa</a>
+            <a href="herflow_ai.php" class="nav-ai-link">HERFLOW AI</a>
             <?= logoutForm('logout.php'); ?>
         </nav>
     </div>

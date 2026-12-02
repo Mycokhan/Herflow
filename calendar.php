@@ -149,6 +149,7 @@ $nextMonth = $monthDate->modify('+1 month')->format('Y-m');
     <nav class="navbar" aria-label="Urambazaji mkuu">
         <a href="dashboard.php">Dashibodi</a><a href="log_period.php">Rekodi Hedhi</a>
         <a href="history.php">Historia</a><a href="insights.php">Uchambuzi</a>
+        <a href="herflow_ai.php" class="nav-ai-link">HERFLOW AI</a>
         <?= logoutForm('logout.php'); ?>
     </nav>
 </div></header>
@@ -157,6 +158,11 @@ $nextMonth = $monthDate->modify('+1 month')->format('Y-m');
         <h1>Kalenda Yangu</h1>
         <p>Rekodi, dalili na matukio yanayokadiriwa yana alama tofauti.</p>
     </section>
+    <?php if (!$estimate['data_sufficient']): ?>
+        <section class="alert alert-info" role="status">
+            Historia haitoshi kukadiria tarehe zijazo. Kalenda inaonyesha rekodi halisi na dalili tu; endelea kurekodi tarehe za kuanza hedhi.
+        </section>
+    <?php endif; ?>
 
     <section class="calendar-wrapper" aria-label="Kalenda ya hedhi">
         <div class="calendar-navigation">

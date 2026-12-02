@@ -2,6 +2,44 @@
 config.php
 .env
 .env.*
+.herflow-main.env
+credentials
+credentials.*
+credential
+credential.*
+secrets
+secrets.*
+secret
+secret.*
+password
+password.*
+passwords.*
+tokens.*
+api_key
+api_key.*
+api-key
+api-key.*
+access_token.*
+refresh_token.*
+*.secret
+*.secrets
+*.token
+*.tokens
+*.pem
+*.key
+*.p12
+*.pfx
+/vendor/
+
+# Database dumps and local database files
+*.sql
+!/migrations/*.sql
+*.sql.*
+*.dump
+*.dump.*
+*.sqlite
+*.sqlite3
+*.db
 
 # Python
 __pycache__/
@@ -22,3 +60,18 @@ Thumbs.db
 
 # Temporary files
 *.tmp
+*.temp
+*.bak
+*.backup
+*.old
+*.orig
+*.rej
+*~
+*.swp
+*.swo
+
+# Local demo and homepage-recovery files
+/DEMO_ACCOUNTS.md
+/user8_demo_repair.php
+/dev_router.php
+/index_recovered.txt

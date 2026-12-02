@@ -84,6 +84,13 @@ $stmt = $conn->prepare(
 $stmt->execute();
 $siteNotice = (string) ($stmt->fetchColumn() ?: '');
 
+$aiBaseUrl = rtrim((string) (getenv('HERFLOW_AI_URL') ?: 'http://127.0.0.1:5000'), '/');
+$bridgeSecret = getenv('HERFLOW_AI_BRIDGE_SECRET');
+$bridgeConfigured = is_string($bridgeSecret) && strlen($bridgeSecret) >= 32;
+$aiAvailable = $bridgeConfigured && herflowAiIsAvailable($aiBaseUrl);
+$aiReady = $aiAvailable;
+$aiQuestions = herflowAiSuggestedQuestions();
+
 ?>
 <!DOCTYPE html>
 <html lang="sw">
@@ -102,22 +109,24 @@ $siteNotice = (string) ($stmt->fetchColumn() ?: '');
             <a href="profile.php">Wasifu na faragha</a>
             <a href="notifications.php">Arifa</a>
             <a href="announcements.php">Matangazo</a>
+            <a href="herflow_ai.php" class="nav-ai-link">HERFLOW AI</a>
             <?= logoutForm('logout.php'); ?>
         </nav>
     </div>
 </header>
 
-<main class="container">
-    <section class="hero">
-        <h1>Habari, <?= clean($fullname); ?>!</h1>
-        <p>Rekodi zako ni za faragha. Makadirio hutumia historia yako tu.</p>
-    </section>
+<main class="container dashboard-layout">
+    <div class="dashboard-main">
+        <section class="hero dashboard-hero">
+            <h1>Habari, <?= clean($fullname); ?>!</h1>
+            <p>Rekodi zako ni za faragha. Makadirio hutumia historia yako tu.</p>
+        </section>
 
-    <?php if ($siteNotice !== ''): ?>
-        <section class="alert alert-info" role="status"><?= nl2br(clean($siteNotice)); ?></section>
-    <?php endif; ?>
+        <?php if ($siteNotice !== ''): ?>
+            <section class="alert alert-info" role="status"><?= nl2br(clean($siteNotice)); ?></section>
+        <?php endif; ?>
 
-    <section class="dashboard-grid" aria-label="Muhtasari wa mzunguko">
+        <section class="dashboard-grid" aria-label="Muhtasari wa mzunguko">
         <article class="dashboard-card">
             <h2>Siku ya Mzunguko</h2>
             <p class="value"><?= $estimate['cycle_day'] !== null ? clean($estimate['cycle_day']) : 'Haijapatikana'; ?></p>
@@ -130,8 +139,10 @@ $siteNotice = (string) ($stmt->fetchColumn() ?: '');
         </article>
         <article class="dashboard-card">
             <h2>Urefu wa Mzunguko</h2>
-            <p class="value"><?= $estimate['median_cycle_length'] !== null ? clean($estimate['median_cycle_length']) . ' siku' : 'Haijapatikana'; ?></p>
-            <p>Median ya vipindi vilivyorekodiwa hivi karibuni.</p>
+            <p class="value"><?= $estimate['data_sufficient'] ? clean($estimate['median_cycle_length']) . ' siku' : 'Data haitoshi'; ?></p>
+            <p><?= $estimate['data_sufficient']
+                ? 'Median ya vipindi vilivyorekodiwa hivi karibuni.'
+                : 'Rekodi angalau tarehe tatu za kuanza; muda mmoja uliorekodiwa hautoshi kuthibitisha urefu wa kawaida.'; ?></p>
         </article>
         <article class="dashboard-card">
             <h2>Ovulation Inayokadiriwa</h2>
@@ -147,12 +158,12 @@ $siteNotice = (string) ($stmt->fetchColumn() ?: '');
             </p>
             <p>Hakuna siku inayohakikishiwa kuwa salama dhidi ya ujauzito.</p>
         </article>
-    </section>
-    <?php if (in_array('predicted_period_date_passed', $estimate['warnings'], true)): ?>
-        <section class="alert alert-info" role="status">
-            Tarehe iliyokadiriwa imepita; sasisha rekodi zako ikiwa hedhi mpya imeanza.
         </section>
-    <?php endif; ?>
+        <?php if (in_array('predicted_period_date_passed', $estimate['warnings'], true)): ?>
+            <section class="alert alert-info" role="status">
+                Tarehe iliyokadiriwa imepita; sasisha rekodi zako ikiwa hedhi mpya imeanza.
+            </section>
+        <?php endif; ?>
 
     <section class="dashboard-grid">
         <article class="card">
@@ -211,10 +222,49 @@ $siteNotice = (string) ($stmt->fetchColumn() ?: '');
         </article>
     </section>
 
-    <section class="card health-note">
-        <h2>Angalizo la afya</h2>
-        <p>HERFLOW hutoa makadirio tu, si utambuzi wa kitabibu wala njia ya kuzuia mimba. Hesabu ya ovulation hutumia takriban siku 14 kabla ya hedhi inayofuata, lakini ovulation haitokei kila mara siku hizo 14 kabla. Usitumie tarehe zilizokadiriwa kuamua siku salama za kufanya ngono bila kinga. Wasiliana na mtaalamu wa afya ikiwa una wasiwasi au dalili kali.</p>
-    </section>
+        <section class="card health-note">
+            <h2>Angalizo la afya</h2>
+            <p>HERFLOW hutoa makadirio tu, si utambuzi wa kitabibu wala njia ya kuzuia mimba. Hesabu ya ovulation hutumia takriban siku 14 kabla ya hedhi inayofuata, lakini ovulation haitokei kila mara siku hizo 14 kabla. Usitumie tarehe zilizokadiriwa kuamua siku salama za kufanya ngono bila kinga. Wasiliana na mtaalamu wa afya ikiwa una wasiwasi au dalili kali.</p>
+        </section>
+    </div>
+
+    <aside class="dashboard-ai-sidebar" aria-labelledby="dashboard-ai-title">
+        <article class="dashboard-ai-card">
+            <div class="dashboard-ai-brand">
+                <span class="dashboard-ai-avatar" aria-hidden="true">
+                    <svg viewBox="0 0 32 32" focusable="false">
+                        <path d="M16 3.5 18.7 12l8.8 2.8-8.8 2.7-2.7 8.9-2.8-8.9-8.7-2.7 8.7-2.8L16 3.5Z"/>
+                        <path d="m25.5 20.5 1.2 3.8 3.8 1.2-3.8 1.2-1.2 3.8-1.2-3.8-3.8-1.2 3.8-1.2 1.2-3.8Z"/>
+                    </svg>
+                </span>
+                <span class="dashboard-ai-brand-label">Msaidizi wako wa afya</span>
+            </div>
+
+            <div class="dashboard-ai-status <?= $aiReady ? 'is-online' : 'is-offline'; ?>" role="status">
+                <span class="dashboard-ai-status-dot" aria-hidden="true"></span>
+                <?= $aiReady ? 'Inapatikana sasa' : 'Haipatikani kwa sasa'; ?>
+            </div>
+
+            <h2 id="dashboard-ai-title">HERFLOW AI</h2>
+            <p class="dashboard-ai-subtitle">Your personal menstrual health assistant.</p>
+            <p class="dashboard-ai-description">
+                Una swali kuhusu afya yako ya hedhi? HERFLOW AI ipo hapa kukusaidia kuelewa mzunguko wako na kujifunza zaidi kuhusu afya yako.
+            </p>
+
+            <h3 class="dashboard-ai-questions-title">Maswali ya kuanzia</h3>
+            <div class="dashboard-ai-questions">
+                <?php foreach ($aiQuestions as $question): ?>
+                    <a class="dashboard-ai-question" href="herflow_ai.php?question=<?= rawurlencode($question); ?>">
+                        <span><?= clean($question); ?></span>
+                        <span class="dashboard-ai-question-arrow" aria-hidden="true">→</span>
+                    </a>
+                <?php endforeach; ?>
+            </div>
+
+            <a class="btn dashboard-ai-button" href="herflow_ai.php">Chat with HERFLOW AI</a>
+            <p class="dashboard-ai-note">Taarifa za elimu tu; si utambuzi au ushauri wa kitabibu.</p>
+        </article>
+    </aside>
 </main>
 <footer class="footer"><p>&copy; HERFLOW <?= date('Y'); ?>. Haki zote zimehifadhiwa.</p></footer>
 </body>

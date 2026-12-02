@@ -288,6 +288,8 @@ function articleSummary($content, $limit = 180) {
 
             <a href="health_center.php">Elimu ya Afya</a>
 
+            <a href="herflow_ai.php" class="nav-ai-link">HERFLOW AI</a>
+
             <?= logoutForm('logout.php'); ?>
 
         </nav>
